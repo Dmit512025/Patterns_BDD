@@ -1,8 +1,4 @@
-import sys
-import os
-# можно удалить после создания environment.py, но для надежности оставь
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
-
+import json
 from behave import given, when, then
 from pages.api_client import NotesApiClient
 from factories.note_factory import NoteFactory
@@ -16,6 +12,7 @@ def get_client(context):
     return context.client
 
 # --- Given Steps ---
+
 @given('the API is available')
 def step_api_available(context):
     pass
@@ -44,7 +41,7 @@ def step_created_note(context):
     client = get_client(context)
     payload = NoteFactory.create_valid_note()
     response = client.create_note(payload)
-    assert response.status_code == 201 or response.status_code == 200, "Precondition failed"
+    assert response.status_code == 200, "Precondition failed: could not create note"
     context.note_id = response.json().get('id')
     context.created_title = payload['title']
 
@@ -57,6 +54,7 @@ def step_update_payload(context):
     context.payload = NoteFactory.create_update_payload()
 
 # --- When Steps ---
+
 @when('I send a request to create the note')
 def step_create_note(context):
     client = get_client(context)
@@ -83,27 +81,30 @@ def step_delete_note(context):
     context.response = client.delete_note(context.note_id)
 
 # --- Then Steps ---
+
 @then('the response status code should be {status_code:d}')
 def step_check_status_code(context, status_code):
     assert context.response.status_code == status_code, \
-        f"Expected {status_code}, got {context.response.status_code}. Response: {context.response.text}"
+        f"Expected status {status_code}, got {context.response.status_code}. Response: {context.response.text}"
 
 @then('the response should contain the note title')
 def step_check_title_in_response(context):
     data = context.response.json()
-    assert 'title' in data
+    assert 'title' in data, "Response does not contain title"
     if hasattr(context, 'created_title'):
         assert data['title'] == context.created_title
 
 @then('the response body should be an empty list')
 def step_check_empty_list(context):
     data = context.response.json()
-    assert isinstance(data, list) and len(data) == 0
+    assert isinstance(data, list), "Response is not a list"
+    assert len(data) == 0, "List is not empty"
 
 @then('the response should contain a list of notes')
 def step_check_list_notes(context):
     data = context.response.json()
-    assert isinstance(data, list) and len(data) > 0
+    assert isinstance(data, list), "Response is not a list"
+    assert len(data) > 0, "List is empty"
 
 @then('the response should contain the correct note title')
 def step_check_correct_title(context):
